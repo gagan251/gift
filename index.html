@@ -262,10 +262,30 @@ body{background:
   .redcard .age{font-size:21px;top:6%}.redcard .sub{font-size:18px}
 }
 
-#soundBtn{position:fixed;top:14px;right:14px;z-index:30;width:42px;height:42px;border-radius:50%;border:0;background:linear-gradient(#b72436,#9a1a2a);
-  display:grid;place-items:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),0 5px 12px rgba(120,20,30,.25);transition:transform .15s}
-#soundBtn:hover{transform:scale(1.08)}#soundBtn:active{transform:scale(.92)}
-#soundBtn svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+#ending{overflow:hidden}
+.tedwrap{position:relative;z-index:2}
+.teddy{width:min(300px,68vw);height:auto;filter:drop-shadow(0 12px 14px rgba(120,40,50,.18));animation:tedIn .9s cubic-bezier(.2,1.3,.4,1) both,tedBob 3.2s ease-in-out .9s infinite}
+@keyframes tedIn{from{transform:translateY(60px) scale(.7);opacity:0}to{transform:none;opacity:1}}
+@keyframes tedBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.teddy .wave{transform-origin:62px 215px;animation:wave 1s ease-in-out infinite alternate}
+@keyframes wave{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
+.teddy .flame{transform-origin:160px 190px;animation:flick .22s ease-in-out infinite alternate}
+@keyframes flick{from{transform:scale(1,1) rotate(-3deg)}to{transform:scale(.93,1.1) rotate(3deg)}}
+.teddy .eyes{transform-origin:160px 96px;animation:blink 4.2s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.bubble{position:relative;background:#fff;border:3px solid #d92d44;color:#9a1a2a;font:700 clamp(20px,4.6vw,28px)/1.25 var(--serif);padding:12px 22px;border-radius:22px;margin:0 auto 14px;max-width:340px;box-shadow:0 8px 18px rgba(150,30,50,.15);animation:pop .7s .5s cubic-bezier(.2,1.5,.4,1) both}
+.bubble:after{content:"";position:absolute;left:50%;bottom:-13px;width:20px;height:20px;background:#fff;border-right:3px solid #d92d44;border-bottom:3px solid #d92d44;transform:translateX(-50%) rotate(45deg)}
+@keyframes pop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+.wish-sub{font:600 clamp(16px,3.4vw,20px)/1.5 var(--serif);color:#8f2434;margin:10px auto 54px;max-width:360px;animation:pop .7s 1s both}
+.balloons{position:absolute;inset:0;pointer-events:none}
+.bl{position:absolute;bottom:-90px;width:46px;height:58px;border-radius:50% 50% 48% 48%;background:radial-gradient(circle at 32% 28%,#fff8 0 10%,transparent 11%),var(--c);animation:rise var(--d) ease-in var(--w) infinite;opacity:0}
+.bl:after{content:"";position:absolute;left:50%;top:100%;width:1.5px;height:70px;background:#b9858c88}
+.b1{left:6%;--c:#d92d44;--d:9s;--w:.4s}.b2{left:20%;--c:#ff8fa3;--d:11s;--w:2s}.b3{right:20%;--c:#ffb3c1;--d:10s;--w:1s}.b4{right:6%;--c:#c4263a;--d:12s;--w:3s}.b5{left:46%;--c:#ffd0d8;--d:13s;--w:5s}
+@keyframes rise{0%{transform:translateY(0) rotate(-4deg);opacity:0}8%{opacity:.95}50%{transform:translateY(-52vh) rotate(5deg)}100%{transform:translateY(-120vh) rotate(-4deg);opacity:.9}}
+#confetti{position:absolute;inset:0;pointer-events:none;z-index:1}
+#confetti i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 </style>
 <script id="song-data">
 /* The song is embedded in this file (nothing outside). */
@@ -379,7 +399,6 @@ const IMG={
   </defs>
 </svg>
 
-<button id="soundBtn" type="button" aria-label="Sound on or off" title="Sound on / off"></button>
 <div id="dots"></div>
 
 <!-- ================= 1. LOCK ================= -->
@@ -516,8 +535,48 @@ const IMG={
     <p class="gift-text" id="giftText"></p>
     <svg class="swing" viewBox="0 0 160 200"><use href="#cherryRibbon"/></svg>
     <a class="btn inline" id="giftLink" hidden target="_blank" rel="noopener"></a>
+    <button class="btn inline" data-go="ending" style="margin-top:6px">One last surprise →</button>
   </div>
   <button class="btn back" data-go="lock">← Back</button>
+</section>
+
+<!-- ================= 8. ENDING: teddy ================= -->
+<section class="screen" id="ending">
+  <div id="confetti"></div>
+  <div class="wrap center tedwrap">
+    <div class="balloons"><span class="bl b1"></span><span class="bl b2"></span><span class="bl b3"></span><span class="bl b4"></span><span class="bl b5"></span></div>
+    <div class="bubble" id="wishBubble"></div>
+    <svg class="teddy" viewBox="0 0 320 330" aria-label="Teddy bear with a birthday cake">
+      <ellipse cx="160" cy="318" rx="105" ry="9" fill="#000" opacity=".12"/>
+      <ellipse cx="105" cy="290" rx="38" ry="26" fill="#b57a4a"/><ellipse cx="215" cy="290" rx="38" ry="26" fill="#b57a4a"/>
+      <ellipse cx="105" cy="294" rx="21" ry="14" fill="#e9c79f"/><ellipse cx="215" cy="294" rx="21" ry="14" fill="#e9c79f"/>
+      <ellipse cx="160" cy="232" rx="78" ry="74" fill="#c58a57"/>
+      <ellipse cx="160" cy="244" rx="48" ry="52" fill="#ecd0aa"/>
+      <path d="M160 168 L128 152 L128 184 Z M160 168 L192 152 L192 184 Z" fill="#c4263a"/><circle cx="160" cy="168" r="8" fill="#9a1a2a"/>
+      <g class="wave"><ellipse cx="58" cy="196" rx="20" ry="40" fill="#c58a57" transform="rotate(30 58 196)"/><circle cx="40" cy="160" r="19" fill="#b57a4a"/><circle cx="40" cy="160" r="10" fill="#e9c79f"/></g>
+      <circle cx="94" cy="62" r="29" fill="#c58a57"/><circle cx="94" cy="62" r="16" fill="#f0b8b0"/>
+      <circle cx="226" cy="62" r="29" fill="#c58a57"/><circle cx="226" cy="62" r="16" fill="#f0b8b0"/>
+      <ellipse cx="160" cy="100" rx="78" ry="70" fill="#d29a64"/>
+      <g class="hat"><path d="M160 4 L126 60 L194 60 Z" fill="#c4263a"/><path d="M146 36 L174 36 M138 50 L182 50" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="160" cy="6" r="9" fill="#ffd9de"/></g>
+      <ellipse cx="160" cy="118" rx="34" ry="27" fill="#ecd0aa"/>
+      <g class="eyes"><ellipse cx="130" cy="96" rx="7" ry="9" fill="#3a2316"/><ellipse cx="190" cy="96" rx="7" ry="9" fill="#3a2316"/><circle cx="132" cy="92" r="2.6" fill="#fff"/><circle cx="192" cy="92" r="2.6" fill="#fff"/></g>
+      <ellipse cx="112" cy="116" rx="13" ry="8" fill="#ff8fa3" opacity=".55"/><ellipse cx="208" cy="116" rx="13" ry="8" fill="#ff8fa3" opacity=".55"/>
+      <ellipse cx="160" cy="109" rx="11" ry="8" fill="#3a2316"/>
+      <path d="M160 117 v7 M160 124 q-11 11 -22 2 M160 124 q11 11 22 2" stroke="#3a2316" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+      <g class="cake">
+        <rect x="104" y="238" width="112" height="46" rx="8" fill="#fff3ea" stroke="#e9b9bf" stroke-width="2"/>
+        <path d="M104 252 q14 14 28 0 q14 14 28 0 q14 14 28 0 q14 14 28 0 v-14 h-112 z" fill="#ff9fb0"/>
+        <rect x="118" y="212" width="84" height="28" rx="7" fill="#ffd1da"/>
+        <path d="M118 224 q10.5 10 21 0 q10.5 10 21 0 q10.5 10 21 0 q10.5 10 21 0 v-12 h-84 z" fill="#c4263a"/>
+        <circle cx="138" cy="216" r="6" fill="#c4263a" stroke="#fff"/><circle cx="182" cy="216" r="6" fill="#c4263a" stroke="#fff"/>
+        <rect x="157" y="188" width="6" height="26" rx="2" fill="#fff" stroke="#e2b9be"/>
+        <g class="flame"><path d="M160 166 q-11 15 0 24 q11 -9 0 -24z" fill="#ffb347"/><path d="M160 174 q-5 8 0 13 q5 -5 0 -13z" fill="#fff1a8"/></g>
+      </g>
+      <ellipse cx="98" cy="252" rx="20" ry="17" fill="#b57a4a"/><ellipse cx="222" cy="252" rx="20" ry="17" fill="#b57a4a"/>
+    </svg>
+    <p class="wish-sub" id="wishSub"></p>
+  </div>
+  <button class="btn back" data-go="gift">← Back</button>
 </section>
 
 <script>
@@ -657,7 +716,7 @@ $$("[data-photo]").forEach(el=>{
 /* ---- sound effects: all made live in the browser (no files), so nothing is added to the size ---- */
 const SFX=(function(){
   let ctx=null,bus=null,muted=false,timers=[],ambG=null,ambT=null,want=false;
-  const N={E4:329.63,G4:392,A4:440,C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99,A5:880,B5:987.77,C6:1046.5,D6:1174.66,E6:1318.51,G6:1567.98,A6:1760};
+  const N={B4:493.88,E4:329.63,G4:392,A4:440,C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99,A5:880,B5:987.77,C6:1046.5,D6:1174.66,E6:1318.51,G6:1567.98,A6:1760};
   const SCALE=[N.C5,N.D5,N.E5,N.G5,N.A5,N.C6,N.D6,N.E6,N.G6,N.A6];
   function ready(){
     if(muted) return false;
@@ -726,6 +785,13 @@ const SFX=(function(){
       if(id==="gift"){
         [N.C6,N.G5,N.E5,N.G5,N.A5,N.G5,N.E5,N.D5,N.C5,N.E5,N.G5,N.C6].forEach((f,i)=>later(()=>pluck(f,0,.17,1.5,"bell"),500+i*260));
       }
+      if(id==="ending"){
+        const S=[[N.G4,.75],[N.G4,.25],[N.A4,1],[N.G4,1],[N.C5,1],[N.B4,2],[N.G4,.75],[N.G4,.25],[N.A4,1],[N.G4,1],[N.D5,1],[N.C5,2],
+                 [N.G4,.75],[N.G4,.25],[N.G5,1],[N.E5,1],[N.C5,1],[N.B4,1],[N.A4,1],[N.F5,.75],[N.F5,.25],[N.E5,1],[N.C5,1],[N.D5,1],[N.C5,2]];
+        let t=700; S.forEach(([f,b])=>{ const tt=t; later(()=>{ pluck(f,0,.2,1.5,"bell"); pluck(f/2,0,.08,1.2,"tri"); },tt); t+=b*430; });
+        later(()=>{ [N.C5,N.E5,N.G5,N.C6].forEach((f,i)=>pluck(f,i*.05,.14,2.4,"bell")); noise(0,.8,.05,3000,9000,"highpass"); },t+100);
+        [N.C6,N.E6,N.G6].forEach((f,i)=>pluck(f,.1+i*.09,.12,1.4,"bell"));
+      }
       if(id==="lock"&&prev){ pluck(N.G5,.1,.1,1,"bell"); pluck(N.C5,.25,.1,1.2,"bell"); }
     },
     reveal(){ if(!ready()) return; pluck(N.E6,0,.14,1.4,"bell"); pluck(N.G6,.12,.13,1.6,"bell"); pluck(N.C6,.24,.1,1.6,"bell"); noise(0,.5,.04,3000,8000,"highpass"); },
@@ -790,7 +856,7 @@ function go(id){
   $$(".screen").forEach(s=>s.classList.remove("active"));
   $("#"+id).classList.add("active");
   const prev = current; current = id;
-  SFX.page(id, prev); SFX.ambient(id!=="vinyl");
+  SFX.page(id, prev); SFX.ambient(id!=="vinyl"); if(id==="ending") setTimeout(()=>{ burst(innerWidth/2, innerHeight*.35); },500);
   if(prev==="vinyl") stopSong();
   if(id==="calendar"){
     const r=$("#calReveal"); r.classList.remove("show");
@@ -888,21 +954,21 @@ $$(".big-pol,.pol").forEach(p=>{ const t=document.createElement("i"); t.classNam
     if(!started){ started=true; SFX.ambient(current!=="vinyl"); }
     else SFX.ambient(current!=="vinyl");
     const t=e.target&&e.target.closest?e.target.closest("button,[data-go],.env,.envelope"):null;
-    if(t && !t.closest("#pad") && t.id!=="soundBtn" && t.id!=="disc") SFX.tap();
+    if(t && !t.closest("#pad") && t.id!=="disc") SFX.tap();
   }
   document.addEventListener("pointerdown",wake,true);
   document.addEventListener("keydown",()=>SFX.ambient(current!=="vinyl"),true);
   document.addEventListener("visibilitychange",()=>{ if(!document.hidden) SFX.ambient(current!=="vinyl"); });
 })();
 
-/* ---- sound on/off button (music + effects) ---- */
+
+/* ---- ending: teddy wishes ---- */
 (function(){
-  const btn=$("#soundBtn"); let off=false;
-  const ON='<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#fff"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>';
-  const OFF='<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#fff"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
-  function draw(){ btn.innerHTML=off?OFF:ON; btn.setAttribute("aria-pressed",String(off)); }
-  btn.addEventListener("click",()=>{ off=!off; SFX.setMuted(off); if(audio) audio.muted=off; draw(); });
-  draw();
+  $("#wishBubble").innerHTML="Happy Birthday,<br>"+CONFIG.name.replace(/</g,"&lt;")+"!";
+  $("#wishSub").textContent="Make a wish and blow out the candle \u2764 \u2014 with love, "+CONFIG.from;
+  const c=$("#confetti"), cols=["#d92d44","#ff8fa3","#ffd0d8","#c4263a","#fff","#ffb3c1","#ffd166"];
+  for(let i=0;i<46;i++){ const e=document.createElement("i"); e.style.left=Math.random()*100+"%"; e.style.background=cols[i%cols.length];
+    e.style.animationDuration=(4+Math.random()*5)+"s"; e.style.animationDelay=(-Math.random()*8)+"s"; c.appendChild(e); }
 })();
 </script>
 </body>
