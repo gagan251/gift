@@ -261,6 +261,11 @@ body{background:
   .pc-title{font-size:15px;bottom:17%}.pc-sub{font-size:12px;bottom:5%;padding:1px 12px}
   .redcard .age{font-size:21px;top:6%}.redcard .sub{font-size:18px}
 }
+
+#soundBtn{position:fixed;top:14px;right:14px;z-index:30;width:42px;height:42px;border-radius:50%;border:0;background:linear-gradient(#b72436,#9a1a2a);
+  display:grid;place-items:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),0 5px 12px rgba(120,20,30,.25);transition:transform .15s}
+#soundBtn:hover{transform:scale(1.08)}#soundBtn:active{transform:scale(.92)}
+#soundBtn svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 </style>
 <script id="song-data">
 /* The song is embedded in this file (nothing outside). */
@@ -374,6 +379,7 @@ const IMG={
   </defs>
 </svg>
 
+<button id="soundBtn" type="button" aria-label="Sound on or off" title="Sound on / off"></button>
 <div id="dots"></div>
 
 <!-- ================= 1. LOCK ================= -->
@@ -648,6 +654,87 @@ $$("[data-photo]").forEach(el=>{
   if(src) el.style.backgroundImage = `url("${src}")`; else el.classList.add("empty");
 });
 
+/* ---- sound effects: all made live in the browser (no files), so nothing is added to the size ---- */
+const SFX=(function(){
+  let ctx=null,bus=null,muted=false,timers=[];
+  const N={E4:329.63,G4:392,A4:440,C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99,A5:880,B5:987.77,C6:1046.5,D6:1174.66,E6:1318.51,G6:1567.98,A6:1760};
+  const SCALE=[N.C5,N.D5,N.E5,N.G5,N.A5,N.C6,N.D6,N.E6,N.G6,N.A6];
+  function ready(){
+    if(muted) return false;
+    if(!ctx){
+      const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return false;
+      try{ ctx=new AC(); }catch(e){ return false; }
+      const master=ctx.createGain(); master.gain.value=.6;
+      const comp=ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination);
+      bus=ctx.createGain(); bus.connect(master);
+      const len=Math.floor(ctx.sampleRate*1.8), ir=ctx.createBuffer(2,len,ctx.sampleRate);
+      for(let c=0;c<2;c++){ const d=ir.getChannelData(c); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6); }
+      const rev=ctx.createConvolver(); rev.buffer=ir;
+      const send=ctx.createGain(); send.gain.value=.32; bus.connect(send); send.connect(rev); rev.connect(master);
+    }
+    if(ctx.state==="suspended") ctx.resume();
+    return true;
+  }
+  function pluck(f,t,vol,dur,type){
+    const t0=ctx.currentTime+(t||0), d=dur||.9, v=vol==null?.2:vol;
+    [[1,1,d],[type==="bell"?2.76:4,.22,d*.45]].forEach(([m,a,dd])=>{
+      const o=ctx.createOscillator(), g=ctx.createGain();
+      o.type=(type==="tri")?"triangle":"sine"; o.frequency.value=f*m;
+      g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(v*a,t0+.006); g.gain.exponentialRampToValueAtTime(.0001,t0+dd);
+      o.connect(g); g.connect(bus); o.start(t0); o.stop(t0+dd+.05);
+    });
+  }
+  function noise(t,dur,vol,f0,f1,kind){
+    const t0=ctx.currentTime+(t||0), n=Math.max(1,Math.floor(ctx.sampleRate*dur));
+    const b=ctx.createBuffer(1,n,ctx.sampleRate), d=b.getChannelData(0);
+    for(let i=0;i<n;i++) d[i]=Math.random()*2-1;
+    const s=ctx.createBufferSource(); s.buffer=b;
+    const f=ctx.createBiquadFilter(); f.type=kind||"bandpass"; f.Q.value=.9;
+    f.frequency.setValueAtTime(f0,t0); f.frequency.exponentialRampToValueAtTime(f1||f0,t0+dur);
+    const g=ctx.createGain(); g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(vol,t0+dur*.25); g.gain.linearRampToValueAtTime(0,t0+dur);
+    s.connect(f); f.connect(g); g.connect(bus); s.start(t0); s.stop(t0+dur+.02);
+  }
+  function thump(t,vol){
+    const t0=ctx.currentTime+(t||0), o=ctx.createOscillator(), g=ctx.createGain();
+    o.type="sine"; o.frequency.setValueAtTime(150,t0); o.frequency.exponentialRampToValueAtTime(45,t0+.16);
+    g.gain.setValueAtTime(vol,t0); g.gain.exponentialRampToValueAtTime(.0001,t0+.22);
+    o.connect(g); g.connect(bus); o.start(t0); o.stop(t0+.25);
+  }
+  function later(fn,ms){ timers.push(setTimeout(()=>{ if(!muted&&ctx) fn(); },ms)); }
+  const api={
+    key(k){ if(!ready()) return; const i=+k; if(isNaN(i)) return; pluck(SCALE[i%10],0,.22,.95,"bell"); noise(0,.03,.05,3500,3500,"highpass"); },
+    clear(){ if(!ready()) return; pluck(N.A5,0,.12,.4,"tri"); pluck(N.E5,.07,.12,.5,"tri"); },
+    back(){ if(!ready()) return; pluck(N.E5,0,.12,.35,"tri"); },
+    wrong(){ if(!ready()) return; pluck(196,0,.26,.45,"tri"); pluck(155.56,.17,.26,.6,"tri"); },
+    unlock(){ if(!ready()) return;
+      [N.C5,N.E5,N.G5,N.C6,N.E6,N.G6].forEach((f,i)=>pluck(f,i*.08,.2,1.4,"bell"));
+      [N.C6,N.E6,N.G6].forEach(f=>pluck(f,.55,.1,2.2,"bell")); noise(0,.6,.05,500,5000); },
+    page(id,prev){
+      if(!ready()) return;
+      timers.forEach(clearTimeout); timers=[];
+      noise(0,.4,.05,350,2400);
+      if(id==="envelopes"){ [N.G5,N.C6,N.E6].forEach((f,i)=>pluck(f,.12+i*.1,.11,1.2,"bell")); }
+      if(id==="letter"){
+        noise(.05,.22,.07,2500,6000,"highpass"); noise(.2,.16,.05,3000,7000,"highpass");
+        [N.E5,N.G5,N.A5,N.C6,N.D6].forEach((f,i)=>later(()=>pluck(f,0,.13,1.3,"bell"),[300,700,1200,1700,2200][i]));
+      }
+      if(id==="vinyl"){
+        thump(0,.12); noise(.02,.05,.1,2000,2000);
+        for(let i=0;i<14;i++) noise(.1+Math.random()*1.4,.012,.035+Math.random()*.03,1500+Math.random()*4000,1500+Math.random()*4000,"bandpass");
+      }
+      if(id==="postcard"){ noise(.05,.2,.08,2500,6500,"highpass"); thump(.32,.32); noise(.32,.06,.1,1800,900); pluck(N.C6,.5,.15,1.4,"bell"); pluck(N.G6,.62,.12,1.6,"bell"); }
+      if(id==="gift"){
+        [N.C6,N.G5,N.E5,N.G5,N.A5,N.G5,N.E5,N.D5,N.C5,N.E5,N.G5,N.C6].forEach((f,i)=>later(()=>pluck(f,0,.17,1.5,"bell"),500+i*260));
+      }
+      if(id==="lock"&&prev){ pluck(N.G5,.1,.1,1,"bell"); pluck(N.C5,.25,.1,1.2,"bell"); }
+    },
+    reveal(){ if(!ready()) return; pluck(N.E6,0,.14,1.4,"bell"); pluck(N.G6,.12,.13,1.6,"bell"); pluck(N.C6,.24,.1,1.6,"bell"); noise(0,.5,.04,3000,8000,"highpass"); },
+    sparkle(){ if(!ready()) return; for(let i=0;i<4;i++) pluck([N.C6,N.E6,N.G6,N.A6][Math.floor(Math.random()*4)],i*.06+Math.random()*.05,.08,.9,"bell"); },
+    setMuted(m){ muted=m; if(m) timers.forEach(clearTimeout); }
+  };
+  return api;
+})();
+
 /* ---- navigation ---- */
 let audio = null, fadeT = null, current = "lock", revealTimer;
 /* ---- music: preloaded so it starts the instant the record opens, always from the best moment, with a soft fade-in ---- */
@@ -673,10 +760,11 @@ function go(id){
   $$(".screen").forEach(s=>s.classList.remove("active"));
   $("#"+id).classList.add("active");
   const prev = current; current = id;
+  SFX.page(id, prev);
   if(prev==="vinyl") stopSong();
   if(id==="calendar"){
     const r=$("#calReveal"); r.classList.remove("show");
-    clearTimeout(revealTimer); revealTimer=setTimeout(()=>r.classList.add("show"),1100);
+    clearTimeout(revealTimer); revealTimer=setTimeout(()=>{ r.classList.add("show"); SFX.reveal(); },1100);
   }
   if(id==="vinyl") startSong();
   if(id==="gift") setTimeout(()=>burst(innerWidth/2, innerHeight*0.5),450);
@@ -696,6 +784,7 @@ $("#disc").addEventListener("click", ()=>{
 
 /* ---- hearts burst ---- */
 function burst(x,y){
+  SFX.sparkle();
   for(let i=0;i<16;i++){
     const h=document.createElement("span");
     h.className="heartfly"; h.textContent=Math.random()>.5?"♥":"✿";
@@ -721,18 +810,19 @@ function burst(x,y){
   function draw(){ boxes.forEach((b,i)=>b.classList.toggle("on", i<val.length)); }
   function press(k, el){
     if(current!=="lock") return;
-    if(k==="*"){ val=""; draw(); return; }          // * = clear
-    if(k==="#"){ val=val.slice(0,-1); draw(); return; } // # = delete last
+    if(k==="*"){ SFX.clear(); val=""; draw(); return; }          // * = clear
+    if(k==="#"){ SFX.back(); val=val.slice(0,-1); draw(); return; } // # = delete last
     if(val.length>=CONFIG.pin.length) return;
-    val+=k; draw();
+    SFX.key(k); val+=k; draw();
     if(val.length===CONFIG.pin.length){
       setTimeout(()=>{
         if(val===CONFIG.pin){
+          SFX.unlock();
           const r=(el||pad).getBoundingClientRect();
           burst(r.left+r.width/2, r.top);
           setTimeout(()=>{ val=""; draw(); go("calendar"); },650);
         } else {
-          pin.classList.remove("shake"); void pin.offsetWidth; pin.classList.add("shake");
+          pin.classList.remove("shake"); void pin.offsetWidth; pin.classList.add("shake"); SFX.wrong();
           val=""; setTimeout(draw,300);
         }
       },180);
@@ -759,6 +849,16 @@ $$(".big-pol,.pol").forEach(p=>{ const t=document.createElement("i"); t.classNam
     s.style.animationDelay=(-Math.random()*30)+"s";
     document.body.appendChild(s);
   }
+})();
+
+/* ---- sound on/off button (music + effects) ---- */
+(function(){
+  const btn=$("#soundBtn"); let off=false;
+  const ON='<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#fff"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>';
+  const OFF='<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#fff"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+  function draw(){ btn.innerHTML=off?OFF:ON; btn.setAttribute("aria-pressed",String(off)); }
+  btn.addEventListener("click",()=>{ off=!off; SFX.setMuted(off); if(audio) audio.muted=off; draw(); });
+  draw();
 })();
 </script>
 </body>
